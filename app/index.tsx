@@ -1,4 +1,6 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useThemeColor } from '@/hooks/useThemeColor';
+import { Colors } from '@/constants/Colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Clock as TapClick } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -21,10 +23,12 @@ export default function FactsScreen() {
     const [fadeAnim] = useState(new Animated.Value(1));
     const [scaleAnim] = useState(new Animated.Value(1));
 
-    const colorScheme = useColorScheme();
-    const gradientColors = colorScheme === 'dark'
-        ? ['#2D1B69', '#11998e'] as const
-        : ['#4facfe', '#00f2fe'] as const;
+    const colorScheme = useColorScheme() ?? 'light';
+    const titleColor = useThemeColor({}, 'titleText') as string;
+    const factTextColor = useThemeColor({}, 'factText') as string;
+    const hintTextColor = useThemeColor({}, 'hintText') as string;
+    const iconColor = useThemeColor({}, 'icon') as string;
+    const gradientColors = Colors[colorScheme].gradientColors as [string, string];
 
     const fetchFunFact = useCallback(async () => {
         if (loading) return;
@@ -83,7 +87,7 @@ export default function FactsScreen() {
                 >
                     <View style={styles.content}>
                         <View style={styles.header}>
-                            <Text style={styles.title}>Random Facts</Text>
+                            <Text style={[styles.title, { color: titleColor }]}>Random Facts</Text>
                         </View>
 
                         <Animated.View
@@ -92,13 +96,13 @@ export default function FactsScreen() {
                                 { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }
                             ]}
                         >
-                            <Text style={styles.factText}>{currentFact}</Text>
+                            <Text style={[styles.factText, { color: factTextColor }]}>{currentFact}</Text>
                         </Animated.View>
 
                         <View style={styles.instructionContainer}>
                             <View style={styles.instructionRow}>
-                                <TapClick size={24} color="#FFFFFF" strokeWidth={2} />
-                                <Text style={styles.instructionText}>Tap anywhere for a new fact</Text>
+                                <TapClick size={24} color={iconColor} strokeWidth={2} />
+                                <Text style={[styles.instructionText, { color: hintTextColor }]}>Tap anywhere for a new fact</Text>
                             </View>
                         </View>
                     </View>
@@ -136,7 +140,6 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 32,
         fontWeight: '800',
-        color: '#FFFFFF',
         textAlign: 'center',
         letterSpacing: -0.5,
     },
@@ -160,7 +163,6 @@ const styles = StyleSheet.create({
     },
     factText: {
         fontSize: 24,
-        color: '#FFFFFF',
         textAlign: 'center',
         lineHeight: 36,
         fontWeight: '600',
@@ -177,7 +179,6 @@ const styles = StyleSheet.create({
     },
     instructionText: {
         fontSize: 16,
-        color: 'rgba(255,255,255,0.9)',
         marginLeft: 8,
         fontWeight: '500',
     },
