@@ -1,75 +1,141 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import { Colors } from '@/constants/Colors';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { useThemeColor } from '@/hooks/useThemeColor';
+import { RefreshCw } from 'lucide-react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
+
+interface FunFact {
+    id: string;
+    text: string;
+    source: string;
+    source_url: string;
+    language: string;
+    permalink: string;
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+    const [fact, setFact] = useState<FunFact | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [backgroundColorIndex, setBackgroundColorIndex] = useState(0);
+
+    const colorScheme = useColorScheme() ?? 'light';
+    const cardBackground = useThemeColor({}, 'cardBackground');
+    const titleText = useThemeColor({}, 'titleText');
+    const factText = useThemeColor({}, 'factText');
+    const hintText = useThemeColor({}, 'hintText');
+    const iconColor = useThemeColor({}, 'icon');
+
+    const backgroundColors = Colors[colorScheme].backgroundColors;
+    const backgroundColor = backgroundColors[backgroundColorIndex];
+
+    const fetchFunFact = useCallback(async () => {
+        setLoading(true);
+        try {
+            const response = await fetch('https://uselessfacts.jsph.pl/random.json?language=en');
+            const data = await response.json();
+            setFact(data);
+
+            // Change background color randomly
+            const randomIndex = Math.floor(Math.random() * backgroundColors.length);
+            setBackgroundColorIndex(randomIndex);
+        } catch (error) {
+            console.error('Error fetching fun fact:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [backgroundColors]);
+
+    useEffect(() => {
+        fetchFunFact();
+    }, [fetchFunFact]);
+
+    return (
+        <ThemedView style={[styles.container, { backgroundColor }]}>
+            <TouchableOpacity
+                style={styles.content}
+                onPress={fetchFunFact}
+                disabled={loading}
+                activeOpacity={0.8}
+            >
+                <ThemedView style={[styles.card, { backgroundColor: cardBackground }]}>
+                    <ThemedText style={[styles.title, { color: titleText }]}>Fun Fact!</ThemedText>
+
+                    {loading ? (
+                        <ActivityIndicator size="large" color={iconColor} style={styles.loader} />
+                    ) : (
+                        <ThemedText style={[styles.factText, { color: factText }]}>
+                            {fact?.text || 'Tap to get a fun fact!'}
+                        </ThemedText>
+                    )}
+
+                    <ThemedView style={styles.iconContainer}>
+                        <RefreshCw
+                            size={24}
+                            color={iconColor}
+                            style={{
+                                transform: [{ rotate: loading ? '180deg' : '0deg' }]
+                            }}
+                        />
+                        <ThemedText style={[styles.tapText, { color: hintText }]}>Tap anywhere for a new fact</ThemedText>
+                    </ThemedView>
+                </ThemedView>
+            </TouchableOpacity>
+        </ThemedView>
+    );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    container: {
+        flex: 1,
+    },
+    content: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    card: {
+        borderRadius: 20,
+        padding: 30,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: {
+            width: 0,
+            height: 4,
+        },
+        shadowOpacity: 0.1,
+        shadowRadius: 6,
+        elevation: 8,
+        maxWidth: '90%',
+        minHeight: 250,
+        justifyContent: 'center',
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        marginBottom: 20,
+        textAlign: 'center',
+    },
+    factText: {
+        fontSize: 18,
+        lineHeight: 26,
+        textAlign: 'center',
+        marginBottom: 30,
+        fontWeight: '500',
+    },
+    iconContainer: {
+        alignItems: 'center',
+        marginTop: 10,
+    },
+    tapText: {
+        fontSize: 14,
+        marginTop: 8,
+        textAlign: 'center',
+    },
+    loader: {
+        marginVertical: 20,
+    },
 });
