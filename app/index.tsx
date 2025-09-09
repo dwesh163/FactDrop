@@ -23,8 +23,8 @@ export default function FactsScreen() {
 
     const colorScheme = useColorScheme();
     const gradientColors = colorScheme === 'dark'
-        ? ['#1E3A8A', '#7C3AED'] as const
-        : ['#8B5CF6', '#3B82F6'] as const;
+        ? ['#2D1B69', '#11998e'] as const // Violet foncé → Vert
+        : ['#4facfe', '#00f2fe'] as const; // Bleu clair
 
     const fetchFunFact = useCallback(async () => {
         if (loading) return;
