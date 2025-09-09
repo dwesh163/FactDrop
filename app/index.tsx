@@ -2,7 +2,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Clock as TapClick } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 
 const { height, width } = Dimensions.get('window');
 
@@ -76,8 +76,8 @@ export default function FactsScreen() {
     }, []);
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="light-content" />
+        <View style={styles.container}>
+            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
             <LinearGradient
                 colors={gradientColors}
                 style={styles.gradient}
@@ -110,7 +110,7 @@ export default function FactsScreen() {
                     </View>
                 </Pressable>
             </LinearGradient>
-        </SafeAreaView>
+        </View>
     );
 }
 
@@ -131,7 +131,8 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 60,
+        paddingTop: 80,
+        paddingBottom: 60,
         width: '100%',
     },
     header: {
