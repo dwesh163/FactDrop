@@ -1,11 +1,10 @@
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { useThemeColor } from '@/hooks/useThemeColor';
-import { RefreshCw } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Clock as TapClick } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Pressable, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+
+const { height, width } = Dimensions.get('window');
 
 interface FunFact {
     id: string;
@@ -16,74 +15,102 @@ interface FunFact {
     permalink: string;
 }
 
-export default function HomeScreen() {
-    const [fact, setFact] = useState<FunFact | null>(null);
+export default function FactsScreen() {
+    const [currentFact, setCurrentFact] = useState<string>('Tap anywhere to discover an amazing fact!');
     const [loading, setLoading] = useState(false);
-    const [backgroundColorIndex, setBackgroundColorIndex] = useState(0);
+    const [fadeAnim] = useState(new Animated.Value(1));
+    const [scaleAnim] = useState(new Animated.Value(1));
 
-    const colorScheme = useColorScheme() ?? 'light';
-    const cardBackground = useThemeColor({}, 'cardBackground');
-    const titleText = useThemeColor({}, 'titleText');
-    const factText = useThemeColor({}, 'factText');
-    const hintText = useThemeColor({}, 'hintText');
-    const iconColor = useThemeColor({}, 'icon');
-
-    const backgroundColors = Colors[colorScheme].backgroundColors;
-    const backgroundColor = backgroundColors[backgroundColorIndex];
+    const colorScheme = useColorScheme();
+    const gradientColors = colorScheme === 'dark'
+        ? ['#1E3A8A', '#7C3AED'] as const
+        : ['#8B5CF6', '#3B82F6'] as const;
 
     const fetchFunFact = useCallback(async () => {
+        if (loading) return;
+
         setLoading(true);
+
         try {
             const response = await fetch('https://uselessfacts.jsph.pl/random.json?language=en');
-            const data = await response.json();
-            setFact(data);
+            const data: FunFact = await response.json();
 
-            // Change background color randomly
-            const randomIndex = Math.floor(Math.random() * backgroundColors.length);
-            setBackgroundColorIndex(randomIndex);
-        } catch (error) {
-            console.error('Error fetching fun fact:', error);
+            // Fade out current text
+            Animated.parallel([
+                Animated.timing(fadeAnim, { toValue: 0, duration: 150, useNativeDriver: true }),
+                Animated.timing(scaleAnim, { toValue: 0.95, duration: 150, useNativeDriver: true })
+            ]).start(() => {
+                // Update text when fade out completes
+                setCurrentFact(data.text);
+                
+                // Fade in new text
+                Animated.parallel([
+                    Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+                    Animated.timing(scaleAnim, { toValue: 1, duration: 300, useNativeDriver: true })
+                ]).start();
+            });
+        } catch {
+            // On error, just keep the current fact
         } finally {
             setLoading(false);
         }
-    }, [backgroundColors]);
+    }, [loading, fadeAnim, scaleAnim]);
 
-    useEffect(() => {
+    const handlePress = () => {
+        if (loading) return;
         fetchFunFact();
-    }, [fetchFunFact]);
+    };
+
+    // Load first fact on mount
+    useEffect(() => {
+        const loadInitialFact = async () => {
+            try {
+                const response = await fetch('https://uselessfacts.jsph.pl/random.json?language=en');
+                const data: FunFact = await response.json();
+                setCurrentFact(data.text);
+            } catch {
+                // Keep default message if API fails
+            }
+        };
+        loadInitialFact();
+    }, []);
 
     return (
-        <ThemedView style={[styles.container, { backgroundColor }]}>
-            <TouchableOpacity
-                style={styles.content}
-                onPress={fetchFunFact}
-                disabled={loading}
-                activeOpacity={0.8}
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="light-content" />
+            <LinearGradient
+                colors={gradientColors}
+                style={styles.gradient}
             >
-                <ThemedView style={[styles.card, { backgroundColor: cardBackground }]}>
-                    <ThemedText style={[styles.title, { color: titleText }]}>Fun Fact!</ThemedText>
+                <Pressable
+                    style={styles.touchArea}
+                    onPress={handlePress}
+                    android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
+                >
+                    <View style={styles.content}>
+                        <View style={styles.header}>
+                            <Text style={styles.title}>Random Facts</Text>
+                        </View>
 
-                    {loading ? (
-                        <ActivityIndicator size="large" color={iconColor} style={styles.loader} />
-                    ) : (
-                        <ThemedText style={[styles.factText, { color: factText }]}>
-                            {fact?.text || 'Tap to get a fun fact!'}
-                        </ThemedText>
-                    )}
+                        <Animated.View
+                            style={[
+                                styles.factContainer,
+                                { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }
+                            ]}
+                        >
+                            <Text style={styles.factText}>{currentFact}</Text>
+                        </Animated.View>
 
-                    <ThemedView style={styles.iconContainer}>
-                        <RefreshCw
-                            size={24}
-                            color={iconColor}
-                            style={{
-                                transform: [{ rotate: loading ? '180deg' : '0deg' }]
-                            }}
-                        />
-                        <ThemedText style={[styles.tapText, { color: hintText }]}>Tap anywhere for a new fact</ThemedText>
-                    </ThemedView>
-                </ThemedView>
-            </TouchableOpacity>
-        </ThemedView>
+                        <View style={styles.instructionContainer}>
+                            <View style={styles.instructionRow}>
+                                <TapClick size={24} color="#FFFFFF" strokeWidth={2} />
+                                <Text style={styles.instructionText}>Tap anywhere for a new fact</Text>
+                            </View>
+                        </View>
+                    </View>
+                </Pressable>
+            </LinearGradient>
+        </SafeAreaView>
     );
 }
 
@@ -91,51 +118,72 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    content: {
+    gradient: {
+        flex: 1,
+    },
+    touchArea: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: 20,
+        paddingHorizontal: 24,
     },
-    card: {
-        borderRadius: 20,
-        padding: 30,
+    content: {
+        flex: 1,
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 60,
+        width: '100%',
+    },
+    header: {
+        alignItems: 'center',
+        marginBottom: 40,
+    },
+    title: {
+        fontSize: 32,
+        fontWeight: '800',
+        color: '#FFFFFF',
+        textAlign: 'center',
+        letterSpacing: -0.5,
+    },
+    factContainer: {
+        backgroundColor: 'rgba(255,255,255,0.15)',
+        borderRadius: 24,
+        padding: 32,
+        marginHorizontal: 16,
+        minHeight: height * 0.3,
+        minWidth: width * 0.8,
+        justifyContent: 'center',
         alignItems: 'center',
         shadowColor: '#000',
         shadowOffset: {
             width: 0,
-            height: 4,
+            height: 8,
         },
-        shadowOpacity: 0.1,
-        shadowRadius: 6,
+        shadowOpacity: 0.25,
+        shadowRadius: 16,
         elevation: 8,
-        maxWidth: '90%',
-        minHeight: 250,
-        justifyContent: 'center',
-    },
-    title: {
-        fontSize: 32,
-        fontWeight: 'bold',
-        marginBottom: 20,
-        textAlign: 'center',
     },
     factText: {
-        fontSize: 18,
-        lineHeight: 26,
+        fontSize: 24,
+        color: '#FFFFFF',
         textAlign: 'center',
-        marginBottom: 30,
-        fontWeight: '500',
+        lineHeight: 36,
+        fontWeight: '600',
+        letterSpacing: -0.3,
     },
-    iconContainer: {
+    instructionContainer: {
         alignItems: 'center',
-        marginTop: 10,
+        marginTop: 40,
     },
-    tapText: {
-        fontSize: 14,
-        marginTop: 8,
-        textAlign: 'center',
+    instructionRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 8,
     },
-    loader: {
-        marginVertical: 20,
+    instructionText: {
+        fontSize: 16,
+        color: 'rgba(255,255,255,0.9)',
+        marginLeft: 8,
+        fontWeight: '500',
     },
 });
