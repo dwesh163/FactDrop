@@ -23,8 +23,8 @@ export default function FactsScreen() {
 
     const colorScheme = useColorScheme();
     const gradientColors = colorScheme === 'dark'
-        ? ['#2D1B69', '#11998e'] as const // Violet foncé → Vert
-        : ['#4facfe', '#00f2fe'] as const; // Bleu clair
+        ? ['#2D1B69', '#11998e'] as const
+        : ['#4facfe', '#00f2fe'] as const;
 
     const fetchFunFact = useCallback(async () => {
         if (loading) return;
@@ -35,22 +35,18 @@ export default function FactsScreen() {
             const response = await fetch('https://uselessfacts.jsph.pl/random.json?language=en');
             const data: FunFact = await response.json();
 
-            // Fade out current text
             Animated.parallel([
                 Animated.timing(fadeAnim, { toValue: 0, duration: 150, useNativeDriver: true }),
                 Animated.timing(scaleAnim, { toValue: 0.95, duration: 150, useNativeDriver: true })
             ]).start(() => {
-                // Update text when fade out completes
                 setCurrentFact(data.text);
                 
-                // Fade in new text
                 Animated.parallel([
                     Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
                     Animated.timing(scaleAnim, { toValue: 1, duration: 300, useNativeDriver: true })
                 ]).start();
             });
         } catch {
-            // On error, just keep the current fact
         } finally {
             setLoading(false);
         }
@@ -61,7 +57,6 @@ export default function FactsScreen() {
         fetchFunFact();
     };
 
-    // Load first fact on mount
     useEffect(() => {
         const loadInitialFact = async () => {
             try {
@@ -69,7 +64,6 @@ export default function FactsScreen() {
                 const data: FunFact = await response.json();
                 setCurrentFact(data.text);
             } catch {
-                // Keep default message if API fails
             }
         };
         loadInitialFact();
